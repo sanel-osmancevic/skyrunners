@@ -10,7 +10,7 @@ Funkcionalni deo sajta kluba: prijava članova preko Google naloga, unos ličnih
 2. Ako član još nema `MemberProfile`, svaka zaštićena stranica ga šalje na `/onboarding` – formu sa podacima.
 3. Posle čuvanja (i posle svake izmene podataka) ide na početnu `/`.
 4. **Početna** `/` – za tekuću godinu (druge godine sa rezultatima biraju se dugmadima, `/?godina=2025`): broj istrčanih trka, kilometri, postolja ukupno i po mestima 1–3 (dugme „Detaljnije po kategorijama” pokazuje individualna, AGE i timska) i spisak trka člana; „Dodaj trku” (`/trke/nova`): član bira trku iz kalendara i njenu distancu, upisuje vreme i po potrebi postolje: individualno, u AGE kategoriji i/ili timsko. Kod ručno dodate trke član može da upiše i distancu koje nema („Druga distanca”), čime se ona dodaje trci. Ista trka se ne može upisati dva puta, ni kada je obrisana pa ponovo dodata sa istim datumom.
-5. **Kalendar** `/kalendar` – mesečni prikaz trka po danima: sa [trka.rs](https://trka.rs), sa [runtrace.net](https://runtrace.net) i one koje su dodali članovi; klik vodi na stranicu trke. Na telefonu su u kockicama tačkice, a dodir na dan prikazuje njegove trke (inače je ispod ceo mesec po danima). Održane trke od 2026. ostaju u kalendaru i narednih godina. Ako trke nema, član je dodaje ručno (`/trke/rucno`: naziv, datum, mesto, distance) i tada je koriste svi. Ko je trku dodao (ili administrator) može da je izmeni, što menja i upisane rezultate, ili obriše, pri čemu rezultati ostaju.
+5. **Kalendar** `/kalendar` – mesečni prikaz trka po danima: sa [trka.rs](https://trka.rs), [runtrace.net](https://runtrace.net), trkesrbija.rs, mountain-race.rs, ocrbalkan.com, trcanjecrnagora.com, prijave.run i utrka.com, i one koje su dodali članovi; klik vodi na stranicu trke. Ista trka sa više sajtova prikazuje se jednom, i kada im se termini razlikuju a preklapaju: termin tada obuhvata sve dane, a za upis rezultata nude se distance sa svih tih sajtova (iste dužine jednom). Izbor „Izvor” ostavlja trke jednog sajta. Sajtovi čiji uslovi ili robots.txt ne dozvoljavaju preuzimanje (trcanje.rs, finishers.com, de.spartan.com, hyroxdach.com, utmb.world, my.raceresult.com, futonaptar.hu, futanet.hu, ontime-timing.com i traceysport.com) stoje ispod kalendara kao linkovi. Preuzete trke od 2026. čuvaju se u bazi (`WebRace`), pa ostaju i kada ih sajt posle održavanja ukloni ili kada trenutno ne radi; buduće trke koje sajt više ne navodi brišu se. Na telefonu su u kockicama tačkice, a dodir na dan prikazuje njegove trke (inače je ispod ceo mesec po danima). Održane trke od 2026. ostaju u kalendaru i narednih godina. Ako trke nema, član je dodaje ručno (`/trke/rucno`: naziv, datum, mesto, distance) i tada je koriste svi. Ko je trku dodao (ili administrator) može da je izmeni, što menja i upisane rezultate, ili obriše, pri čemu rezultati ostaju.
 6. **Tabela uspeha** – klik na tab otvara podmeni: **Pojedinačni** `/dashboard` i **Grupni** `/dashboard/grupni`. Grupni sabira rezultate svih takmičara koji prolaze filtere: broj takmičara, istrčane trke (trka koju su istrčala dva člana broji se dva puta), kilometre i postolja. Filteri važe za oba pregleda i ostaju pri prelasku sa jednog na drugi. Pojedinačni prikazuje sumarne podatke po članu (tvoj red je istaknut), bez ličnih podataka (vide se ime, slika i pol kao plava ili roze tačka). Postolja su prikazana ukupno i po mestima 1–3, a „Detaljnije” kod takmičara pokazuje individualna, AGE i timska. Klik na naslov kolone sortira po njoj (ponovni klik menja smer). Na telefonu cela tabela staje u širinu ekrana, a filteri su iza dugmeta „Filteri”. Filteri: pol i datum održavanja trke (od–do). Bez filtera: svi polovi i tekuća godina. Uz izabran datum prikazuju se samo oni koji su tada trčali.
 7. **Meni uz ime** – klik na ime u zaglavlju otvara „Izmeni podatke” (`/profil/izmena`) i „Odjavi se”.
 
@@ -25,6 +25,9 @@ Funkcionalni deo sajta kluba: prijava članova preko Google naloga, unos ličnih
 | `src/lib/calendar.ts` | Računanje dana za mesečni kalendar |
 | `src/lib/race-filters.ts` | Filteri po polu i periodu (početna i dashboard) |
 | `src/lib/race-events.ts` | Spajanje trka iz svih izvora kalendara |
+| `src/lib/sources/` | Čitači ostalih sajtova (jedan fajl po sajtu) i spisak izvora |
+| `src/lib/race-merge.ts` | Prepoznavanje iste trke sa više sajtova |
+| `src/lib/web-races.ts` | Čuvanje trka preuzetih sa drugih sajtova |
 | `src/lib/runtrace.ts` | Preuzimanje trka sa runtrace.net (keš 6 sati) |
 | `src/lib/runtrace-parse.ts` | Čitanje trka i distanci sa runtrace.net |
 | `src/lib/club-race-actions.ts` | Server akcija: ručni unos trke za ceo klub |
@@ -38,7 +41,8 @@ Funkcionalni deo sajta kluba: prijava članova preko Google naloga, unos ličnih
 > **Pre javnog objavljivanja:** [uslovi korišćenja trka.rs](https://trka.rs/terms/) traže izričitu dozvolu za
 > korišćenje njihovog sadržaja. Zvaničan API ili feed nismo našli, pa se podaci čitaju sa javnih stranica.
 > Isto važi za runtrace.net: njihovi uslovi zabranjuju kopiranje i distribuciju sadržaja bez zvanične
-> dozvole agencije BalkanIQ.
+> dozvole agencije BalkanIQ. Kod ostalih izvora osim trcanjecrnagora.com (dozvoljava uz navođenje izvora)
+> nismo našli ni zabranu ni izričitu dozvolu, pa i njih treba pitati.
 
 ## Pokretanje lokalno
 

@@ -15,6 +15,8 @@ const PODACI = {
     ["m7", "Dragan", "Savić", "M", 0.5, 0.2],
     ["m8", "Teodora", "Vuk", "Z", 0.25, 0.55],
   ],
+  // Sajtovi sa kojih prava aplikacija preuzima trke; u demou se izmišljenim trkama dodeljuju redom.
+  sajtovi: ["trka.rs", "runtrace.net", "trkesrbija.rs", "mountain-race.rs", "ocrbalkan.com", "trcanjecrnagora.com", "prijave.run", "utrka.com"],
   // [naziv trke, mesto, distance u kilometrima]
   trke: [
     ["Trka oko jezera", "Palić", [5, 10]],

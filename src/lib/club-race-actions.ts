@@ -53,10 +53,18 @@ function parseRace(formData: FormData) {
   return { errors, data };
 }
 
-/** Trka sa istim nazivom i datumom, osim one koja se upravo menja. */
+/** Trka sa istim nazivom čiji termin obuhvata datum, osim one koja se upravo menja. */
 async function findSame(name: string, date: string, exceptId?: string) {
   const { events } = await getCalendar();
-  return events.find((e) => e.id !== exceptId && e.start === date && normalizeName(e.name) === normalizeName(name));
+  const wanted = normalizeName(name);
+  // Spojena trka se prepoznaje i po nazivu sa bilo kog sajta.
+  return events.find(
+    (e) =>
+      e.id !== exceptId &&
+      e.start <= date &&
+      date <= e.end &&
+      [e, ...(e.parts ?? [])].some((part) => normalizeName(part.name) === wanted),
+  );
 }
 
 /** Dodaje trku koje nema u kalendaru, da je koriste svi članovi. */

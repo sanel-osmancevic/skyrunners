@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { requireMember } from "@/lib/session";
 import { formatKm, todayISO } from "@/lib/race-stats";
 import { WEEKDAYS, dayTitle, formatPeriod, monthDays, monthTitle, parseMonth, shiftMonth } from "@/lib/calendar";
-import { SOURCES, getCalendar, type RaceEvent } from "@/lib/race-events";
+import { SOURCES, getCalendar, type RaceEvent, type SourceKey } from "@/lib/race-events";
+import { listedRaces } from "@/lib/race-merge";
+import { LINKED_CALENDARS } from "@/lib/sources";
 import { canManageRace, clubEventId } from "@/lib/club-races";
 import Header from "@/components/Header";
 import MobileCalendar from "@/components/MobileCalendar";
 import ResetOnLeave from "@/components/ResetOnLeave";
+import SourceFilter from "@/components/SourceFilter";
 
 // Stranica čita sesiju (cookie) – renderuje se na serveru pri svakom zahtevu.
 export const instant = false;
@@ -16,17 +19,31 @@ export const instant = false;
 const navCls =
   "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-brand hover:bg-slate-50 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center max-sm:text-xl";
 
+/** Duže trke (npr. višenedeljni virtuelni izazovi) stoje samo na dan početka, da ne popune ceo kalendar. */
+const MAX_SHOWN_DAYS = 7;
+
+const shownEnd = (event: RaceEvent) =>
+  Date.parse(event.end) - Date.parse(event.start) < MAX_SHOWN_DAYS * 24 * 60 * 60 * 1000 ? event.end : event.start;
+
 /** Koliko se trka vidi u kockici pre dugmeta „još”. */
 const VISIBLE = 3;
 
-const STYLES: Record<RaceEvent["source"], { card: string; dot: string; legend: string }> = {
+const STYLES = {
   trka: { card: "border-accent bg-orange-50", dot: "bg-accent", legend: "trka.rs" },
   runtrace: { card: "border-violet-600 bg-violet-50", dot: "bg-violet-600", legend: "runtrace.net" },
+  other: { card: "border-sky-600 bg-sky-50", dot: "bg-sky-600", legend: "Ostali sajtovi" },
   club: { card: "border-emerald-600 bg-emerald-50", dot: "bg-emerald-600", legend: "Dodali članovi" },
 };
 
+const isOther = (source: SourceKey) => !(source in STYLES);
+const styleOf = (event: RaceEvent) => STYLES[(isOther(event.source) ? "other" : event.source) as keyof typeof STYLES];
+/** Uz trke sa ostalih sajtova piše sa kog su. */
+const sourceName = (event: RaceEvent) => (isOther(event.source) ? SOURCES[event.source].name : "");
+
 const distances = (event: RaceEvent) =>
-  event.races?.flatMap((race) => (race.distanceKm === null ? [] : `${formatKm(race.distanceKm)} km`)).join(", ") ?? "";
+  listedRaces(event)
+    .flatMap((race) => (race.distanceKm === null ? [] : `${formatKm(race.distanceKm)} km`))
+    .join(", ");
 
 /** Ko gleda kalendar: od toga zavisi kuda vodi ručno dodata trka. */
 type Viewer = { id: string; role: string; today: string };
@@ -48,7 +65,7 @@ function eventTarget(event: RaceEvent, viewer: Viewer) {
 }
 
 function EventLink({ event, viewer, className, children }: { event: RaceEvent; viewer: Viewer; className: string; children: ReactNode }) {
-  const title = [event.name, event.location, distances(event)].filter(Boolean).join(" · ");
+  const title = [event.name, event.location, distances(event), sourceName(event)].filter(Boolean).join(" · ");
   const target = eventTarget(event, viewer);
   if (target?.external) {
     return (
@@ -74,7 +91,7 @@ function EventLink({ event, viewer, className, children }: { event: RaceEvent; v
 function EventCard({ event, viewer }: { event: RaceEvent; viewer: Viewer }) {
   return (
     <li className="text-xs leading-tight">
-      <EventLink event={event} viewer={viewer} className={`block rounded border-l-2 px-1 py-0.5 text-brand ${STYLES[event.source].card}`}>
+      <EventLink event={event} viewer={viewer} className={`block rounded border-l-2 px-1 py-0.5 text-brand ${styleOf(event).card}`}>
         <span className="line-clamp-3 break-words">{event.name}</span>
       </EventLink>
     </li>
@@ -85,10 +102,10 @@ function EventCard({ event, viewer }: { event: RaceEvent; viewer: Viewer }) {
 function MobileRow({ event, viewer }: { event: RaceEvent; viewer: Viewer }) {
   const target = eventTarget(event, viewer);
   const period = event.start === event.end ? "" : formatPeriod(event.start, event.end);
-  const meta = [period, event.location, distances(event)].filter(Boolean).join(" · ");
+  const meta = [period, event.location, distances(event), sourceName(event)].filter(Boolean).join(" · ");
   return (
     <EventLink event={event} viewer={viewer} className="flex items-center gap-3 px-4 py-3 text-sm">
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STYLES[event.source].dot}`} />
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${styleOf(event).dot}`} />
       <span className="min-w-0 flex-1">
         <span className="block font-medium break-words">{event.name}</span>
         {meta && <span className="block text-slate-500">{meta}</span>}
@@ -119,6 +136,22 @@ function Legend({ className }: { className: string }) {
   );
 }
 
+function SiteLinks({ label, sites }: { label: string; sites: { name: string; url: string }[] }) {
+  return (
+    <p>
+      {label}:{" "}
+      {sites.map((site, index) => (
+        <span key={site.name}>
+          {index > 0 && ", "}
+          <a href={site.url} target="_blank" rel="noopener noreferrer" className="underline">
+            {site.name}
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 export default async function KalendarPage({ searchParams }: PageProps<"/kalendar">) {
   const { user } = await requireMember();
   const params = await searchParams;
@@ -129,10 +162,13 @@ export default async function KalendarPage({ searchParams }: PageProps<"/kalenda
   const days = monthDays(month);
   const viewer = { id: user.id, role: user.role, today };
 
-  const { events, unavailable } = await getCalendar();
+  const { events: all, unavailable } = await getCalendar();
+  // Filter po sajtu: trka ostaje i ako je izabrani sajt samo jedan od onih na kojima je ima.
+  const chosen = (Object.keys(SOURCES) as SourceKey[]).find((key) => key === params.izvor);
+  const events = chosen ? all.filter((e) => e.source === chosen || e.also?.includes(chosen)) : all;
   // Trka koja traje više dana upisuje se u svaki od njih.
-  const eventsOn = (day: string) => events.filter((e) => e.start <= day && day <= e.end);
-  const isInMonth = (e: RaceEvent) => e.start.slice(0, 7) <= month && month <= e.end.slice(0, 7);
+  const eventsOn = (day: string) => events.filter((e) => e.start <= day && day <= shownEnd(e));
+  const isInMonth = (e: RaceEvent) => e.start.slice(0, 7) <= month && month <= shownEnd(e).slice(0, 7);
 
   const mobileDays = days.map((day) => ({
     day,
@@ -140,20 +176,20 @@ export default async function KalendarPage({ searchParams }: PageProps<"/kalenda
     title: dayTitle(day),
     inMonth: day.startsWith(month),
     today: day === today,
-    dots: eventsOn(day).map((event) => STYLES[event.source].dot),
+    dots: eventsOn(day).map((event) => styleOf(event).dot),
   }));
   const mobileEvents = events
-    .filter((e) => e.start <= days[days.length - 1] && days[0] <= e.end)
+    .filter((e) => e.start <= days[days.length - 1] && days[0] <= shownEnd(e))
     .map((event) => ({
       id: event.id,
       start: event.start,
-      end: event.end,
+      end: shownEnd(event),
       startTitle: dayTitle(event.start),
       inMonth: isInMonth(event),
       row: <MobileRow event={event} viewer={viewer} />,
     }));
 
-  const href = (targetMonth: string) => `/kalendar?mesec=${targetMonth}`;
+  const href = (targetMonth: string) => `/kalendar?mesec=${targetMonth}${chosen ? `&izvor=${chosen}` : ""}`;
 
   return (
     <>
@@ -168,9 +204,18 @@ export default async function KalendarPage({ searchParams }: PageProps<"/kalenda
 
         {unavailable.length > 0 && (
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-            Trke sa izvora {unavailable.join(" i ")} trenutno nisu dostupne. Pokušaj ponovo kasnije.
+            Trke sa izvora {unavailable.join(", ")} trenutno nisu dostupne. Pokušaj ponovo kasnije.
           </p>
         )}
+
+        <SourceFilter
+          month={month}
+          value={chosen ?? ""}
+          options={Object.entries(SOURCES).map(([value, source]) => ({
+            value,
+            label: value === "club" ? "Dodali članovi" : source.name,
+          }))}
+        />
 
         <div className="mb-3 flex items-center justify-between gap-2">
           <Link href={href(shiftMonth(month, -1))} scroll={false} className={navCls} aria-label="Prethodni mesec">
@@ -190,7 +235,7 @@ export default async function KalendarPage({ searchParams }: PageProps<"/kalenda
         </div>
 
         {/* Telefon: male kockice sa tačkicama i spisak ispod. */}
-        <ResetOnLeave key={month}>
+        <ResetOnLeave key={`${month}-${chosen ?? ""}`}>
           <MobileCalendar weekdays={WEEKDAYS} days={mobileDays} events={mobileEvents} legend={<Legend className="flex" />} />
         </ResetOnLeave>
 
@@ -252,19 +297,11 @@ export default async function KalendarPage({ searchParams }: PageProps<"/kalenda
           <p className="mt-4 hidden text-center text-sm text-slate-500 sm:block">U ovom mesecu nema objavljenih trka.</p>
         )}
 
-        <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-slate-500">
+        <div className="mt-4 space-y-2 text-xs text-slate-500">
           <Legend className="hidden sm:flex" />
-          <p className="text-slate-500">
-            Izvori:{" "}
-            {[SOURCES.trka, SOURCES.runtrace].map((source, index) => (
-              <span key={source.name}>
-                {index > 0 && ", "}
-                <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">
-                  {source.name}
-                </a>
-              </span>
-            ))}
-          </p>
+          <SiteLinks label="Izvori" sites={Object.values(SOURCES).flatMap(({ name, url }) => (url ? [{ name, url }] : []))} />
+          {/* Odavde se trke ne preuzimaju, jer uslovi tih sajtova to ne dozvoljavaju. */}
+          <SiteLinks label="Još kalendara (otvaraju se na svom sajtu)" sites={LINKED_CALENDARS} />
         </div>
       </main>
     </>

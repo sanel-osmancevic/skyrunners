@@ -139,3 +139,20 @@ model ClubRaceDistance {
 
   @@unique([raceId, distanceKm])
 }
+
+// ---------- Trke preuzete sa drugih sajtova ----------
+// Čuvaju se od prve sezone i ostaju i kada ih sajt posle održavanja ukloni.
+
+model WebRace {
+  id        String   @id // ID trke u kalendaru, isti kao RaceResult.trkaEventId
+  source    String
+  name      String
+  start     String   // "YYYY-MM-DD"
+  end       String
+  location  String
+  url       String
+  races     String?  // distance iz spiska, kao JSON
+  updatedAt DateTime @updatedAt
+
+  @@index([source])
+}

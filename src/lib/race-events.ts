@@ -1,19 +1,32 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { combineRaces, mergeDuplicates } from "@/lib/race-merge";
 import { RUNTRACE_URL, getRuntraceEvents, getRuntraceRaces } from "@/lib/runtrace";
 import { TRKA_URL, getTrkaEvents, getTrkaRaces } from "@/lib/trka-rs";
+import { EXTRA_SOURCES, type ExtraSourceKey } from "@/lib/sources";
+import { getSourceEvents } from "@/lib/sources/load";
+import { getKeptWebRaces } from "@/lib/web-races";
 import type { TrkaEvent, TrkaRace } from "@/lib/trka-rs-parse";
 
-export const SOURCES = {
+const extraKeys = Object.keys(EXTRA_SOURCES) as ExtraSourceKey[];
+
+export type SourceKey = "trka" | "runtrace" | ExtraSourceKey | "club";
+
+export const SOURCES: Record<SourceKey, { name: string; url: string | null }> = {
   trka: { name: "trka.rs", url: TRKA_URL },
   runtrace: { name: "runtrace.net", url: RUNTRACE_URL },
+  ...EXTRA_SOURCES,
   club: { name: "trke koje su dodali članovi", url: null },
-} as const;
+};
 
 export type RaceEvent = TrkaEvent & {
-  source: keyof typeof SOURCES;
-  /** Distance poznate već iz spiska (ručno dodate trke); za ostale se čitaju sa stranice trke. */
+  source: SourceKey;
+  /** Drugi sajtovi na kojima je ista trka. */
+  also?: SourceKey[];
+  /** Distance poznate već iz spiska; za trka.rs i runtrace čitaju se sa stranice trke. */
   races?: TrkaRace[];
+  /** Spojene trke sa drugih sajtova: njihove distance se nude uz distance ove. */
+  parts?: RaceEvent[];
   /** Ko je dodao ručnu trku. */
   createdById?: string | null;
 };
@@ -38,27 +51,47 @@ async function getClubEvents(): Promise<RaceEvent[]> {
   });
 }
 
-/** Trke iz svih izvora po datumu. Nedostupan izvor se preskače i navodi u `unavailable`. */
+/**
+ * Trke iz svih izvora po datumu; ista trka sa više sajtova prikazuje se jednom, pod prvim izvorom.
+ * Nedostupan izvor se preskače i navodi u `unavailable`.
+ */
 export async function getCalendar() {
-  const loaders = {
-    trka: async (): Promise<RaceEvent[]> => (await getTrkaEvents()).map((event) => ({ ...event, source: "trka" })),
-    runtrace: async (): Promise<RaceEvent[]> =>
-      (await getRuntraceEvents()).map((event) => ({ ...event, source: "runtrace" })),
-    club: getClubEvents,
-  };
-  const keys = Object.keys(loaders) as (keyof typeof loaders)[];
-  const results = await Promise.allSettled(keys.map((key) => loaders[key]()));
+  const loaders: [SourceKey, () => Promise<RaceEvent[]>][] = [
+    // Redosled je prednost: ID trke iz prvih izvora ostaje isti i kada je ima i drugi sajt.
+    ["trka", async () => (await getTrkaEvents()).map((event) => ({ ...event, source: "trka" }))],
+    ["runtrace", async () => (await getRuntraceEvents()).map((event) => ({ ...event, source: "runtrace" }))],
+    ...extraKeys.map((key): [SourceKey, () => Promise<RaceEvent[]>] => [
+      key,
+      async () => (await getSourceEvents(key)).map((event) => ({ ...event, source: key })),
+    ]),
+    ["club", getClubEvents],
+  ];
+  const results = await Promise.allSettled(loaders.map(([, load]) => load()));
+  // Za sajt koji trenutno ne radi prikazuju se sačuvane trke.
+  const kept = await Promise.all(
+    extraKeys.map(async (key) => {
+      const index = loaders.findIndex(([source]) => source === key);
+      if (results[index].status === "fulfilled") return [];
+      return (await getKeptWebRaces(key)).map((event): RaceEvent => ({ ...event, source: key }));
+    }),
+  );
 
-  const events: RaceEvent[] = [];
+  const web: RaceEvent[] = [];
+  const club: RaceEvent[] = [];
   const unavailable: string[] = [];
   results.forEach((result, index) => {
-    if (result.status === "fulfilled") events.push(...result.value);
+    const [key] = loaders[index];
+    if (result.status === "fulfilled") (key === "club" ? club : web).push(...result.value);
     else {
-      console.error(`Preuzimanje trka nije uspelo (${SOURCES[keys[index]].name}):`, result.reason);
-      unavailable.push(SOURCES[keys[index]].name);
+      console.error(`Preuzimanje trka nije uspelo (${SOURCES[key].name}):`, result.reason);
+      unavailable.push(SOURCES[key].name);
     }
   });
 
+  web.push(...kept.flat());
+
+  // Ručno dodate trke se ne spajaju: uz njih su vezani rezultati i mogu se menjati.
+  const events = [...mergeDuplicates(web), ...club];
   events.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, "sr"));
   return { events, unavailable };
 }
@@ -69,8 +102,20 @@ export async function getStartedEvents(today: string) {
   return { events: events.filter((event) => event.start <= today).reverse(), unavailable };
 }
 
-/** Distance jedne trke; prazan spisak znači da dužinu član upisuje sam. */
+/** Distance koje se čitaju sa stranice trke; ostali izvori ih navode u spisku. */
+async function getPageRaces(event: RaceEvent): Promise<TrkaRace[]> {
+  if (event.source === "runtrace") return getRuntraceRaces(event);
+  if (event.source === "trka") return getTrkaRaces(event);
+  return [];
+}
+
+/** Distance jedne trke sa svih sajtova koji je navode; prazan spisak znači da dužinu član upisuje sam. */
 export async function getEventRaces(event: RaceEvent): Promise<TrkaRace[]> {
-  if (event.races) return event.races;
-  return event.source === "runtrace" ? getRuntraceRaces(event) : getTrkaRaces(event);
+  const lists = await Promise.all(
+    [event, ...(event.parts ?? [])].map(async (part) => ({
+      source: part.source,
+      races: part.races ?? (await getPageRaces(part)),
+    })),
+  );
+  return combineRaces(lists);
 }

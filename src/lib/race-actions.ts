@@ -63,7 +63,15 @@ const invalid = (errors: Record<string, string[]>, values: Record<string, string
   values,
 });
 
-type Entry = { eventId: string; raceId: string | null; name: string; date: Date; distanceKm: number };
+type Entry = {
+  eventId: string;
+  /** ID-jevi iste trke sa drugih sajtova. */
+  mergedIds: string[];
+  raceId: string | null;
+  name: string;
+  date: Date;
+  distanceKm: number;
+};
 
 /**
  * Već upisan rezultat za istu trku. Obrisana pa ponovo dodata trka (kao i ista trka sa drugog izvora)
@@ -71,12 +79,18 @@ type Entry = { eventId: string; raceId: string | null; name: string; date: Date;
  */
 async function findDuplicate(userId: string, entry: Entry) {
   const results = await prisma.raceResult.findMany({
-    where: { userId, OR: [{ trkaEventId: entry.eventId }, { date: entry.date }] },
+    where: { userId, OR: [{ trkaEventId: { in: [entry.eventId, ...entry.mergedIds] } }, { date: entry.date }] },
   });
   const same = results.find((r) => r.trkaEventId === entry.eventId && r.trkaRaceId === entry.raceId);
   if (same) return same;
 
-  // Rezultati sa drugim ID-jem su ovde samo oni sa istim datumom.
+  // Upisana pod ID-jem drugog sajta (pre spajanja, ili dok je on bio prvi); datum tada može da se razlikuje.
+  const merged = results.find(
+    (r) => r.trkaEventId !== null && entry.mergedIds.includes(r.trkaEventId) && sameLength(r.distanceKm, entry.distanceKm),
+  );
+  if (merged) return merged;
+
+  // Preostali rezultati iste dužine sa drugim ID-jem su samo oni sa istim datumom.
   const others = results.filter((r) => r.trkaEventId !== entry.eventId && sameLength(r.distanceKm, entry.distanceKm));
   if (others.length === 0) return undefined;
   const kept = new Set((await prisma.clubRace.findMany({ select: { id: true } })).map((race) => clubEventId(race.id)));
@@ -131,7 +145,8 @@ export async function addResult(eventId: string, _prev: FormState, formData: For
   if (!data || distanceKm === null || Object.keys(errors).length > 0) return { ...invalid(errors, raw), races };
 
   const date = new Date(`${event.start}T00:00:00Z`);
-  const entry = { eventId: event.id, raceId: race?.id ?? null, name: event.name, date, distanceKm };
+  const mergedIds = (event.parts ?? []).map((part) => part.id);
+  const entry = { eventId: event.id, mergedIds, raceId: race?.id ?? null, name: event.name, date, distanceKm };
   const duplicate = await findDuplicate(user.id, entry);
   if (duplicate) {
     const year = duplicate.date.toISOString().slice(0, 4);

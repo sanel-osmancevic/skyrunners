@@ -123,7 +123,7 @@
   function resetUI() {
     Object.assign(ui, {
       menu: false, standingsMenu: false, resetAsk: false, podium: false, confirm: null, form: null, open: new Set(), day: null, filtersOpen: false,
-      year: null, eventId: null, resultId: null, query: "", month: null, sort: { key: "km", dir: "desc" },
+      year: null, source: "", eventId: null, resultId: null, query: "", month: null, sort: { key: "km", dir: "desc" },
     });
   }
   resetUI();
@@ -353,25 +353,34 @@
 
   /* ---------- kalendar ---------- */
   const SOURCE = {
-    web: { card: "border-accent bg-orange-50", dot: "bg-accent", legend: "Javni kalendar (primer)" },
+    trka: { card: "border-accent bg-orange-50", dot: "bg-accent", legend: "trka.rs" },
+    runtrace: { card: "border-violet-600 bg-violet-50", dot: "bg-violet-600", legend: "runtrace.net" },
+    other: { card: "border-sky-600 bg-sky-50", dot: "bg-sky-600", legend: "Ostali sajtovi" },
     club: { card: "border-emerald-600 bg-emerald-50", dot: "bg-emerald-600", legend: "Dodali članovi" },
   };
+  /** Kalendari sa kojih se trke ne preuzimaju; ispod kalendara stoje kao linkovi. */
+  const LINKED = [["trcanje.rs", "https://www.trcanje.rs/kalendar/"], ["finishers.com", "https://www.finishers.com/courses"], ["de.spartan.com", "https://de.spartan.com/en/race/find-race"], ["hyroxdach.com", "https://hyroxdach.com/find-your-race/"], ["utmb.world", "https://utmb.world/utmb-world-series-events"], ["my.raceresult.com", "https://my.raceresult.com/events/"], ["futonaptar.hu", "https://futonaptar.hu/"], ["futanet.hu", "https://www.futanet.hu/esemenynaptar"], ["ontime-timing.com", "https://ontime-timing.com/kalendar/"], ["traceysport.com", "https://www.traceysport.com/eventCalendar"]];
+  /** Sajt izmišljene trke zavisi samo od njene oznake; trke članova nemaju sajt. */
+  const siteOf = (e) => (e.source === "club" ? "" : PODACI.sajtovi[Number(e.id.slice(1)) % PODACI.sajtovi.length]);
+  const styleOf = (e) => SOURCE[e.source === "club" ? "club" : { "trka.rs": "trka", "runtrace.net": "runtrace" }[siteOf(e)] ?? "other"];
+  const otherSite = (e) => (styleOf(e) === SOURCE.other ? siteOf(e) : "");
+  const siteLinks = (label, sites) => `<p>${label}: ${sites.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="underline">${name}</a>`).join(", ")}</p>`;
   const legend = (cls) => `<ul class="flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 ${cls}">${Object.values(SOURCE).map((s) => `<li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ${s.dot}"></span>${s.legend}</li>`).join("")}</ul>`;
 
   function viewCalendar() {
     const now = today(), month = ui.month ?? now.slice(0, 7), days = monthDays(month);
-    const sorted = [...state.events].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "sr"));
+    const sorted = state.events.filter((e) => !ui.source || (ui.source === "club" ? e.source === "club" : siteOf(e) === ui.source)).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "sr"));
     const on = (d) => sorted.filter((e) => e.date === d);
     const inMonth = sorted.filter((e) => e.date.startsWith(month));
     const nav = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-brand cursor-pointer max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center max-sm:text-xl";
     const card = (e) => {
       const body = `<span class="line-clamp-3 break-words">${esc(e.name)}</span>`;
-      const cls = `block w-full rounded border-l-2 px-1 py-0.5 text-left text-brand ${SOURCE[e.source].card}`;
-      const title = esc(`${e.name} · ${e.distances.map((d) => `${km(d)} km`).join(", ")}`);
+      const cls = `block w-full rounded border-l-2 px-1 py-0.5 text-left text-brand ${styleOf(e).card}`;
+      const title = esc([e.name, e.distances.map((d) => `${km(d)} km`).join(", "), otherSite(e)].filter(Boolean).join(" · "));
       return `<li class="text-xs leading-tight">${e.date <= now ? `<button type="button" data-act="pick" data-id="${e.id}" title="${title}" class="${cls} cursor-pointer">${body}</button>` : `<div title="${title}" class="${cls}">${body}</div>`}</li>`;
     };
     const row = (e) => {
-      const inner = `<span class="h-2.5 w-2.5 shrink-0 rounded-full ${SOURCE[e.source].dot}"></span><span class="min-w-0 flex-1"><span class="block break-words font-medium">${esc(e.name)}</span><span class="block text-slate-500">${esc(e.location)} · ${e.distances.map((d) => `${km(d)} km`).join(", ")}</span>${e.date <= now ? `<span class="mt-1 block font-medium text-accent">Upiši rezultat</span>` : ""}</span>${e.date <= now ? `<span aria-hidden="true" class="shrink-0 text-lg text-slate-400">›</span>` : ""}`;
+      const inner = `<span class="h-2.5 w-2.5 shrink-0 rounded-full ${styleOf(e).dot}"></span><span class="min-w-0 flex-1"><span class="block break-words font-medium">${esc(e.name)}</span><span class="block text-slate-500">${esc([e.location, e.distances.map((d) => `${km(d)} km`).join(", "), otherSite(e)].filter(Boolean).join(" · "))}</span>${e.date <= now ? `<span class="mt-1 block font-medium text-accent">Upiši rezultat</span>` : ""}</span>${e.date <= now ? `<span aria-hidden="true" class="shrink-0 text-lg text-slate-400">›</span>` : ""}`;
       const cls = "flex w-full items-center gap-3 px-4 py-3 text-left text-sm";
       return `<li>${e.date <= now ? `<button type="button" data-act="pick" data-id="${e.id}" class="${cls} cursor-pointer">${inner}</button>` : `<div class="${cls}">${inner}</div>`}</li>`;
     };
@@ -382,14 +391,15 @@
     const mobile = `<div class="sm:hidden"><div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div class="grid grid-cols-7 border-b border-slate-200 text-center text-xs font-medium text-slate-500">${weekdays}</div><div class="grid grid-cols-7 gap-px bg-slate-200">${days.map((d) => {
       const list = on(d), inside = d.startsWith(month);
       const circle = d === chosen ? "bg-brand font-semibold text-white" : d === now ? "bg-accent font-semibold text-white" : list.length ? "font-semibold" : "";
-      return `<button type="button" data-act="day" data-day="${d}" ${list.length ? "" : "disabled"} aria-pressed="${d === chosen}" aria-label="${dayTitle(d)}, trka: ${list.length}" class="flex h-12 min-w-0 flex-col items-center gap-1 pt-1 text-sm enabled:cursor-pointer ${d === chosen ? "bg-slate-100" : inside ? "bg-white" : "bg-slate-50"} ${inside ? "" : "text-slate-400"}"><span class="flex h-6 w-6 items-center justify-center rounded-full ${circle}">${Number(d.slice(8))}</span><span class="flex h-2 items-center gap-0.5">${list.slice(0, 3).map((e) => `<span class="h-1.5 w-1.5 rounded-full ${SOURCE[e.source].dot}"></span>`).join("")}${list.length > 3 ? `<span class="text-[10px] leading-none text-slate-500">+${list.length - 3}</span>` : ""}</span></button>`;
+      return `<button type="button" data-act="day" data-day="${d}" ${list.length ? "" : "disabled"} aria-pressed="${d === chosen}" aria-label="${dayTitle(d)}, trka: ${list.length}" class="flex h-12 min-w-0 flex-col items-center gap-1 pt-1 text-sm enabled:cursor-pointer ${d === chosen ? "bg-slate-100" : inside ? "bg-white" : "bg-slate-50"} ${inside ? "" : "text-slate-400"}"><span class="flex h-6 w-6 items-center justify-center rounded-full ${circle}">${Number(d.slice(8))}</span><span class="flex h-2 items-center gap-0.5">${list.slice(0, 3).map((e) => `<span class="h-1.5 w-1.5 rounded-full ${styleOf(e).dot}"></span>`).join("")}${list.length > 3 ? `<span class="text-[10px] leading-none text-slate-500">+${list.length - 3}</span>` : ""}</span></button>`;
     }).join("")}</div></div><div class="mt-3">${legend("flex")}</div>
       ${groups.size === 0 ? `<p class="mt-4 text-center text-sm text-slate-500">U ovom mesecu nema trka.</p>` : ""}
       ${[...groups].map(([d, list]) => `<section class="mt-4"><div class="mb-2 flex items-center justify-between gap-3"><h3 class="text-sm font-semibold text-brand">${dayTitle(d)}</h3>${chosen ? `<button type="button" data-act="day" data-day="${chosen}" class="h-9 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-brand">Ceo mesec</button>` : ""}</div><ul class="${listCls} overflow-hidden">${list.map(row).join("")}</ul></section>`).join("")}</div>`;
     const desktop = `<div class="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:block"><div class="grid grid-cols-7 border-b border-slate-200 text-center text-xs font-medium text-slate-500">${weekdays}</div><div class="grid grid-cols-7 gap-px bg-slate-200">${days.map((d) => `<div class="min-h-28 min-w-0 p-1 text-sm ${d.startsWith(month) ? "bg-white" : "bg-slate-50 text-slate-400"}"><span class="${d === now ? "inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent font-semibold text-white" : "inline-block px-1"}">${Number(d.slice(8))}</span><ul class="mt-1 space-y-1">${on(d).map(card).join("")}</ul></div>`).join("")}</div></div>${legend("mt-4 hidden sm:flex")}`;
     return header("kalendar") + page(`<div class="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 class="text-2xl font-bold text-brand">Kalendar trka</h1><a href="#nova-trka" class="${accentBtn}">+ Nova trka</a></div>
+      <label class="mb-4 flex items-center gap-2 text-sm font-medium text-slate-700">Izvor<select name="izvor" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 sm:flex-none sm:text-sm">${[["", "Svi izvori"], ...PODACI.sajtovi.map((s) => [s, s]), ["club", "Dodali članovi"]].map(([v, l]) => `<option value="${v}" ${ui.source === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <div class="mb-3 flex items-center justify-between gap-2"><button type="button" data-act="month" data-month="${shiftMonth(month, -1)}" aria-label="Prethodni mesec" class="${nav}">‹</button><div class="flex items-center gap-3"><h2 class="text-lg font-semibold text-brand">${monthTitle(month)}</h2>${month !== now.slice(0, 7) ? `<button type="button" data-act="month" data-month="${now.slice(0, 7)}" class="cursor-pointer text-sm text-accent hover:underline">Danas</button>` : ""}</div><button type="button" data-act="month" data-month="${shiftMonth(month, 1)}" aria-label="Sledeći mesec" class="${nav}">›</button></div>
-      ${mobile}${desktop}`);
+      ${mobile}${desktop}<div class="mt-4 space-y-2 text-xs text-slate-500">${siteLinks("Izvori", PODACI.sajtovi.map((s) => [s, `https://${s}`]))}${siteLinks("Još kalendara (otvaraju se na svom sajtu)", LINKED)}</div>`);
   }
 
   function viewNewRace() {
@@ -623,6 +633,7 @@
   });
 
   document.addEventListener("change", (event) => {
+    if (event.target.name === "izvor") { ui.source = event.target.value; ui.day = null; render(); return; }
     if (event.target.name === "race") { const box = document.getElementById("other-km"); if (box) box.hidden = event.target.value !== "other"; }
   });
 

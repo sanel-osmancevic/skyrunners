@@ -12,7 +12,7 @@ export type TrkaEvent = {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-function decode(text: string) {
+export function decode(text: string) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
     if (code[0] !== "#") return ENTITIES[code.toLowerCase()] ?? match;
     const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1));
@@ -25,7 +25,7 @@ export const clean = (html: string) => decode(html.replace(/<[^>]+>/g, "")).repl
 const toISO = (dayMonthYear: string) => dayMonthYear.split("/").reverse().join("-");
 
 /** Dozvoljeni su samo http(s) linkovi; sve drugo vodi na početnu izvora. */
-function safeUrl(href: string, base: string) {
+export function safeUrl(href: string, base: string) {
   try {
     const url = new URL(decode(href), base);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : base;

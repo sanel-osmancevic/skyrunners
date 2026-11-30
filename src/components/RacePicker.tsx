@@ -9,15 +9,19 @@ export type PickerEvent = { id: string; name: string; location: string; date: st
 const normalize = (text: string) =>
   text.toLocaleLowerCase("sr").replace(/đ/g, "dj").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
+/** Koliko se trka prikazuje odjednom; spisak iz svih izvora je dugačak. */
+const PAGE = 100;
+
 /** Spisak trka iz kalendara, grupisan po mesecima, sa pretragom. */
 export default function RacePicker({ events }: { events: PickerEvent[] }) {
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const top = useRef<HTMLDivElement>(null);
   const needle = normalize(query.trim());
   const found = events.filter((e) => normalize(`${e.name} ${e.location}`).includes(needle));
 
   const months = new Map<string, PickerEvent[]>();
-  for (const event of found) {
+  for (const event of found.slice(0, limit)) {
     months.set(event.month, [...(months.get(event.month) ?? []), event]);
   }
 
@@ -31,6 +35,7 @@ export default function RacePicker({ events }: { events: PickerEvent[] }) {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setLimit(PAGE);
             // Kucanje sa sredine spiska vraća na prve pronađene trke.
             if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
           }}
@@ -60,6 +65,16 @@ export default function RacePicker({ events }: { events: PickerEvent[] }) {
           </ul>
         </section>
       ))}
+
+      {found.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit(limit + PAGE)}
+          className="mt-4 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-brand shadow-sm hover:bg-slate-50"
+        >
+          Prikaži starije trke (još {found.length - limit})
+        </button>
+      )}
     </>
   );
 }
