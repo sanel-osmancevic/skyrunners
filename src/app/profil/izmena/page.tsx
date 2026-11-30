@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/session";
 import Header from "@/components/Header";
 import MemberForm from "@/components/MemberForm";
+import { HOME } from "@/lib/race-stats";
 import ResetOnLeave from "@/components/ResetOnLeave";
 
 // Stranica čita sesiju (cookie) – renderuje se na serveru pri svakom zahtevu.
@@ -24,7 +25,7 @@ export default async function IzmenaPage() {
     <>
       <Header name={user.name} image={user.image} active="profil" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-        <Link href="/" className="text-sm text-brand hover:underline">← Nazad na početnu</Link>
+        <Link href={HOME} className="text-sm text-brand hover:underline">← Nazad na početnu</Link>
         <h1 className="mt-2 mb-8 text-2xl font-bold text-brand">Izmena podataka</h1>
         <ResetOnLeave>
           <MemberForm initial={initial} submitLabel="Sačuvaj izmene" />

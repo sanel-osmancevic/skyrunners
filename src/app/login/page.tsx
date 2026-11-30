@@ -1,8 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { getSession } from "@/lib/session";
 import logo from "@/assets/logo.png";
+import { HOME } from "@/lib/race-stats";
 
 const ERRORS: Record<string, string> = {
   OAuthAccountNotLinked: "Ovaj email je već povezan sa drugim načinom prijave.",
@@ -15,7 +17,7 @@ export const instant = false;
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const session = await getSession();
-  if (session?.user) redirect("/");
+  if (session?.user) redirect(HOME);
 
   const { error } = await searchParams;
   const errorMessage = typeof error === "string" ? (ERRORS[error] ?? "Prijava nije uspela. Pokušaj ponovo.") : null;
@@ -36,7 +38,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <form
           action={async () => {
             "use server";
-            await signIn("google", { redirectTo: "/" });
+            await signIn("google", { redirectTo: HOME });
           }}
         >
           <button
@@ -50,6 +52,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <p className="mt-6 text-center text-xs text-slate-400">
           Prvom prijavom automatski se kreira tvoj članski nalog.
+        </p>
+        <p className="mt-4 text-center text-sm">
+          <Link href="/" className="text-brand hover:underline">
+            ← Nazad na sajt kluba
+          </Link>
         </p>
       </div>
     </main>

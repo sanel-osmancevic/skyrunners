@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMember } from "@/lib/session";
-import { todayISO } from "@/lib/race-stats";
+import { HOME, todayISO } from "@/lib/race-stats";
 import { formatPeriod, monthTitle } from "@/lib/calendar";
 import { getEventRaces, getStartedEvents } from "@/lib/race-events";
 import { canManageRace, clubEventId } from "@/lib/club-races";
@@ -24,7 +24,7 @@ export default async function NovaTrkaPage({ searchParams }: PageProps<"/trke/no
     <>
       <Header name={user.name} image={user.image} active="home" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-        <Link href={selected ? "/trke/nova" : "/"} className="text-sm text-brand hover:underline">
+        <Link href={selected ? "/trke/nova" : HOME} className="text-sm text-brand hover:underline">
           {selected ? "← Izaberi drugu trku" : "← Nazad na početnu"}
         </Link>
         <h1 className="mt-2 mb-6 text-2xl font-bold text-brand">Dodaj trku</h1>

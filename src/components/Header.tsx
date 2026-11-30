@@ -3,10 +3,11 @@ import Link from "next/link";
 import { signOut } from "@/auth";
 import logo from "@/assets/logo.png";
 import UserMenu from "@/components/UserMenu";
+import { HOME } from "@/lib/race-stats";
 
 // icon: putanje za ikonicu 24×24 koja se iscrtava linijama.
 const TABS = [
-  { id: "home", href: "/", label: "Početna", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { id: "home", href: HOME, label: "Početna", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
   {
     id: "kalendar",
     href: "/kalendar",
@@ -57,13 +58,13 @@ export default function Header({ name, image, active }: Props) {
     <header className="linije-plave bg-[length:max(100%,700px)_auto] text-white">
       <div className="mx-auto flex max-w-3xl gap-2 px-3 sm:gap-3 sm:px-4">
         {/* Logo se proteže preko cele visine zaglavlja; naslov pored njega je link za čitače ekrana i tastaturu. */}
-        <Link href="/" tabIndex={-1} aria-hidden className="flex shrink-0 items-center py-1.5">
+        <Link href={HOME} tabIndex={-1} aria-hidden className="flex shrink-0 items-center py-1.5">
           <Image src={logo} alt="" width={81} height={104} loading="eager" className="h-22 w-auto sm:h-26" />
         </Link>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-1 items-center justify-between gap-2 py-2 sm:gap-3 sm:py-3">
-            <Link href="/" className="shrink-0 text-xs leading-tight font-bold sm:text-lg">
+            <Link href={HOME} className="shrink-0 text-xs leading-tight font-bold sm:text-lg">
               SPARTAK <br className="sm:hidden" />
               SKYRUNNERS
             </Link>
@@ -74,10 +75,13 @@ export default function Header({ name, image, active }: Props) {
                     Izmeni podatke
                   </Link>
                 )}
+                <Link href="/" className={menuItemCls}>
+                  Sajt kluba
+                </Link>
                 <form
                   action={async () => {
                     "use server";
-                    await signOut({ redirectTo: "/login" });
+                    await signOut({ redirectTo: "/" });
                   }}
                 >
                   <button type="submit" className={menuItemCls}>

@@ -42,8 +42,11 @@ export function formatTime(totalSeconds: number) {
   return hours > 0 ? `${hours}:${two(minutes)}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-/** Adresa početne sa rezultatima te godine: tekuća je "/", ostale "/?godina=2025". */
-export const homeHref = (year: string) => (year === todayISO().slice(0, 4) ? "/" : `/?godina=${year}`);
+/** Adresa početne člana. Javna strana kluba je "/". */
+export const HOME = "/clanovi";
+
+/** Početna člana sa rezultatima te godine: tekuća je "/clanovi", ostale "/clanovi?godina=2025". */
+export const homeHref = (year: string) => (year === todayISO().slice(0, 4) ? HOME : `${HOME}?godina=${year}`);
 
 /** Prva godina čije održane trke ostaju u kalendaru i pošto ona prođe. */
 export const FIRST_SEASON = 2026;
