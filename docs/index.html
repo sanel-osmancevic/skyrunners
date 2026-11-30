@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPARTAK SKYRUNNERS – demo</title>
+  <meta name="description" content="Probna članska zona kluba Spartak Skyrunners sa izmišljenim podacima.">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: "#243c7c", "brand-dark": "#1a2c5e", accent: "#f26b1d" },
+          spacing: { 22: "5.5rem", 26: "6.5rem" },
+          fontFamily: { sans: ["Geist", "system-ui", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="pozadina" aria-hidden="true"></div>
+
+  <!-- Članska zona; popunjava je app.js. -->
+  <div id="app"><p class="p-6 text-sm text-slate-500">Učitavam demo…</p></div>
+
+  <script src="podaci.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

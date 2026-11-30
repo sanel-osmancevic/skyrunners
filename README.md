@@ -1,6 +1,6 @@
-# Spartak SkyRunners – sajt kluba
+# Spartak SkyRunners – članska zona
 
-Javna strana kluba na `/` (tekstovi, treninzi i kontakt se menjaju u `src/lib/klub.ts`) i članska zona: prijava članova preko Google naloga, unos ličnih podataka, istrčane trke i pregled takmičara.
+Funkcionalni deo sajta kluba: prijava članova preko Google naloga, unos ličnih podataka, istrčane trke i pregled takmičara.
 
 **Tehnologije:** Next.js 16 (App Router), Auth.js v5 (Google), Prisma 6 + SQLite (lokalno), Tailwind CSS 4, Zod.
 
@@ -8,11 +8,11 @@ Javna strana kluba na `/` (tekstovi, treninzi i kontakt se menjaju u `src/lib/kl
 
 1. `/login` – dugme „Prijavi se preko Google naloga”. Prva prijava automatski kreira nalog (`User` + `Account`).
 2. Ako član još nema `MemberProfile`, svaka zaštićena stranica ga šalje na `/onboarding` – formu sa podacima.
-3. Posle čuvanja (i posle svake izmene podataka) ide na početnu člana `/clanovi`.
-4. **Početna člana** `/clanovi` – za tekuću godinu (druge godine sa rezultatima biraju se dugmadima, `/clanovi?godina=2025`): broj istrčanih trka, kilometri, postolja ukupno i po mestima 1–3 (dugme „Detaljnije” pokazuje individualna, AGE i timska) i spisak trka člana; „Dodaj trku” (`/trke/nova`): član bira trku iz kalendara i njenu distancu, upisuje vreme i po potrebi postolje: individualno, u AGE kategoriji i/ili timsko. Kod ručno dodate trke član može da upiše i distancu koje nema („Druga distanca”), čime se ona dodaje trci. Ista trka se ne može upisati dva puta, ni kada je obrisana pa ponovo dodata sa istim datumom.
+3. Posle čuvanja (i posle svake izmene podataka) ide na početnu `/`.
+4. **Početna** `/` – za tekuću godinu (druge godine sa rezultatima biraju se dugmadima, `/?godina=2025`): broj istrčanih trka, kilometri, postolja ukupno i po mestima 1–3 (dugme „Detaljnije po kategorijama” pokazuje individualna, AGE i timska) i spisak trka člana; „Dodaj trku” (`/trke/nova`): član bira trku iz kalendara i njenu distancu, upisuje vreme i po potrebi postolje: individualno, u AGE kategoriji i/ili timsko. Kod ručno dodate trke član može da upiše i distancu koje nema („Druga distanca”), čime se ona dodaje trci. Ista trka se ne može upisati dva puta, ni kada je obrisana pa ponovo dodata sa istim datumom.
 5. **Kalendar** `/kalendar` – mesečni prikaz trka po danima: sa [trka.rs](https://trka.rs), sa [runtrace.net](https://runtrace.net) i one koje su dodali članovi; klik vodi na stranicu trke. Na telefonu su u kockicama tačkice, a dodir na dan prikazuje njegove trke (inače je ispod ceo mesec po danima). Održane trke od 2026. ostaju u kalendaru i narednih godina. Ako trke nema, član je dodaje ručno (`/trke/rucno`: naziv, datum, mesto, distance) i tada je koriste svi. Ko je trku dodao (ili administrator) može da je izmeni, što menja i upisane rezultate, ili obriše, pri čemu rezultati ostaju.
-6. **Tabela uspeha** `/dashboard` – sumarni podaci svih članova (tvoj red je istaknut), bez ličnih podataka (vide se ime, slika i pol kao plava ili roze tačka). Postolja su prikazana ukupno i po mestima 1–3, a „Detaljnije” kod takmičara pokazuje individualna, AGE i timska. Klik na naslov kolone sortira po njoj (ponovni klik menja smer). Na telefonu cela tabela staje u širinu ekrana, a filteri su iza dugmeta „Filteri”. Filteri: pol i datum održavanja trke (od–do). Bez filtera: svi polovi i tekuća godina. Uz izabran datum prikazuju se samo oni koji su tada trčali.
-7. **Meni uz ime** – klik na ime u zaglavlju otvara „Izmeni podatke” (`/profil/izmena`), „Sajt kluba” i „Odjavi se”.
+6. **Tabela uspeha** – klik na tab otvara podmeni: **Pojedinačni** `/dashboard` i **Grupni** `/dashboard/grupni`. Grupni sabira rezultate svih takmičara koji prolaze filtere: broj takmičara, istrčane trke (trka koju su istrčala dva člana broji se dva puta), kilometre i postolja. Filteri važe za oba pregleda i ostaju pri prelasku sa jednog na drugi. Pojedinačni prikazuje sumarne podatke po članu (tvoj red je istaknut), bez ličnih podataka (vide se ime, slika i pol kao plava ili roze tačka). Postolja su prikazana ukupno i po mestima 1–3, a „Detaljnije” kod takmičara pokazuje individualna, AGE i timska. Klik na naslov kolone sortira po njoj (ponovni klik menja smer). Na telefonu cela tabela staje u širinu ekrana, a filteri su iza dugmeta „Filteri”. Filteri: pol i datum održavanja trke (od–do). Bez filtera: svi polovi i tekuća godina. Uz izabran datum prikazuju se samo oni koji su tada trčali.
+7. **Meni uz ime** – klik na ime u zaglavlju otvara „Izmeni podatke” (`/profil/izmena`) i „Odjavi se”.
 
 | Putanja | Opis |
 |---|---|
@@ -73,6 +73,16 @@ Otvori http://localhost:3000.
 > `$env:NODE_USE_SYSTEM_CA = $null`
 
 Pregled baze: `npx prisma studio`.
+
+## Demo bez baze
+
+Folder `docs/` je samostalna probna verzija članske zone: bez baze, prijave i servera. Otvara se dvoklikom na `docs/index.html` (potreban je internet zbog fontova i Tailwind-a).
+
+- Probni članovi i trke su u `docs/podaci.js`. Posle izmene povećaj `verzija`, da pregledač učita nove podatke.
+- Rezultati i datumi se prave u pregledaču, u odnosu na današnji dan.
+- Ono što se upiše u demou ostaje samo u tom pregledaču (`localStorage`). „Vrati početne podatke” u meniju uz ime briše upisano.
+- Demo je zasebna kopija: izmene u aplikaciji (`src/`) ne prelaze u njega same, pa se po potrebi menjaju na oba mesta.
+- Javni link: https://sanel-osmancevic.github.io/skyrunners/ (GitHub Pages objavljuje folder `/docs` sa grane `main`, pa se izmene vide posle svakog push-a).
 
 ## Za produkciju
 

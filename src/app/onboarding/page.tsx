@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import Header from "@/components/Header";
 import MemberForm from "@/components/MemberForm";
-import { HOME } from "@/lib/race-stats";
 
 // Forma koja se prikazuje posle prvog logovanja (dok član nema MemberProfile).
 // Stranica čita sesiju (cookie) – renderuje se na serveru pri svakom zahtevu.
@@ -12,7 +11,7 @@ export const instant = false;
 export default async function OnboardingPage() {
   const user = await requireUser();
   const existing = await prisma.memberProfile.findUnique({ where: { userId: user.id } });
-  if (existing) redirect(HOME);
+  if (existing) redirect("/");
 
   // Ime i prezime predlažemo iz Google naloga.
   const [firstName = "", ...rest] = (user.name ?? "").trim().split(/\s+/);

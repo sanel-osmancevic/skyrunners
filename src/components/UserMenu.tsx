@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import useMenu from "@/components/useMenu";
 
 type Props = {
   /** Slika i ime člana – klik na njih otvara podmeni. */
@@ -13,27 +14,7 @@ type Props = {
 
 /** Podmeni uz ime u zaglavlju. Zatvaraju ga izbor stavke, klik sa strane i Esc. */
 export default function UserMenu({ trigger, children, current }: Props) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  // Next čuva stanje napuštenih stranica, a meni treba uvek da krene zatvoren.
-  useLayoutEffect(() => () => setOpen(false), []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  const { open, setOpen, ref } = useMenu();
 
   return (
     <div ref={ref} className="relative min-w-0">

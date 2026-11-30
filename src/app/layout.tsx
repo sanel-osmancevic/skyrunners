@@ -9,7 +9,7 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "SPARTAK SKYRUNNERS",
-  description: "Spartak Skyrunners – sportsko udruženje iz Subotice: o klubu, trke i članska zona.",
+  description: "Spartak SkyRunners – članska zona kluba",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

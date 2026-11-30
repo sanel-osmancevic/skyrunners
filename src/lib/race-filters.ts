@@ -1,4 +1,4 @@
-// Filteri po polu i periodu – koriste ih početna strana i dashboard.
+// Filteri po polu i periodu – koriste ih početna člana i tabela uspeha.
 
 import { GENDERS } from "@/lib/member-options";
 
@@ -29,4 +29,15 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   const period = dated ? { gte: from ? utc(from) : undefined, lte: to ? utc(to) : undefined } : yearPeriod(year);
 
   return { gender, from, to, dated, period };
+}
+
+export type Filters = ReturnType<typeof parseFilters>;
+
+/** Izabrani filteri kao nastavak adrese ("?pol=Z&od=…"); prazno kad nema filtera. */
+export function filtersQuery({ gender, from, to }: Filters) {
+  const params = new URLSearchParams();
+  if (gender) params.set("pol", gender);
+  if (from) params.set("od", from);
+  if (to) params.set("do", to);
+  return params.size > 0 ? `?${params}` : "";
 }

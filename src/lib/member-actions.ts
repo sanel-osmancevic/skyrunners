@@ -7,7 +7,6 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { GENDERS } from "@/lib/member-options";
 import { formValues, type FormState } from "@/lib/form";
-import { HOME } from "@/lib/race-stats";
 
 const phone = z
   .string()
@@ -72,5 +71,5 @@ export async function saveMemberProfile(_prev: FormState, formData: FormData): P
   ]);
 
   revalidatePath("/", "layout");
-  redirect(HOME);
+  redirect("/");
 }

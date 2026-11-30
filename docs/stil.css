@@ -1,0 +1,9 @@
+/* Jedan svetli izgled, kao na pravom sajtu. */
+:root { color-scheme: light; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+body { background: #f4f6f8; color: #0f172a; font-family: Geist, system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+.pozadina { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; opacity: .7;
+  background: url("assets/linije-svetle.svg") center / cover no-repeat; }
+#app { position: relative; z-index: 1; }
+.linije-plave { background-color: #1a2c5e; background-image: url("assets/linije-plave.svg"); background-position: center; background-repeat: no-repeat; }

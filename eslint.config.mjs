@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Demo bez baze: obične skripte za pregledač, van aplikacije.
+    "docs/**",
   ]),
 ]);
 

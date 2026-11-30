@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Demo u docs/ nije deo aplikacije, pa se njegove klase ne uzimaju. */
+@source not "../../docs";
 
 :root {
   --background: #f4f6f8;
